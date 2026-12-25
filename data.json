@@ -1,0 +1,97 @@
+{
+ "updated": "2026-12-26 01:47",
+ "days": 30,
+ "sources": [
+  {
+   "key": "article",
+   "total": 20,
+   "states": {
+    "queued": 20,
+    "processing": 0,
+    "done": 0,
+    "error": 0,
+    "closed": 0
+   },
+   "recent": 20,
+   "themes": [
+    {
+     "name": "AI駆動開発",
+     "count": 7
+    },
+    {
+     "name": "形式手法・検証",
+     "count": 6
+    },
+    {
+     "name": "キャリア・働き方",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "key": "book",
+   "total": 10,
+   "states": {
+    "queued": 10,
+    "processing": 0,
+    "done": 0,
+    "error": 0,
+    "closed": 0
+   },
+   "recent": 10,
+   "themes": [
+    {
+     "name": "ソフトウェア設計",
+     "count": 3
+    },
+    {
+     "name": "データサイエンス・統計",
+     "count": 2
+    },
+    {
+     "name": "AI駆動開発",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "key": "x",
+   "total": 14,
+   "states": {
+    "queued": 14,
+    "processing": 0,
+    "done": 0,
+    "error": 0,
+    "closed": 0
+   },
+   "recent": 14,
+   "themes": [
+    {
+     "name": "LLM・AIエージェント",
+     "count": 3
+    },
+    {
+     "name": "AI駆動開発",
+     "count": 2
+    },
+    {
+     "name": "学習・思考法",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "key": "memo",
+   "total": 0,
+   "states": {
+    "queued": 0,
+    "processing": 0,
+    "done": 0,
+    "error": 0,
+    "closed": 0
+   },
+   "recent": 0,
+   "themes": []
+  }
+ ]
+}

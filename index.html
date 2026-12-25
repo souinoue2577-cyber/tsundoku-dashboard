@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>積読ポッドキャストの状況</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--card:#fff;--ink:#191919;--sub:#666;--line:#e7e7e7;--accent:#2370cd;
+--article:#257de0;--book:#f47230;--x:#00b894;--memo:#f2a600;
+--queued:#c2c2c2;--processing:#fbb315;--done:#0aac23;--error:#dc3c3d;--closed:#6a4ce2}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--sub:#9c9c9c;--line:#303030;--accent:#6aabf1;
+--article:#338ced;--book:#e76624;--x:#00a888;--memo:#d28e05;--queued:#666;--closed:#9887ef}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;line-height:1.3;margin:0}
+h2{font-size:18px;line-height:1.4;margin:0 0 12px}
+.updated{color:var(--sub);font-size:14px;margin:4px 0 20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.wide{margin-top:16px}
+.chart{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px}
+.chart svg{width:184px;height:184px;flex:none}
+.chart path{stroke:var(--card);stroke-width:2;outline:none}
+.chart path.pick{cursor:pointer}
+.chart path:hover,.chart path:focus-visible{opacity:.8}
+.big{font-size:34px;font-weight:650;fill:var(--ink)}
+.unit{font-size:13px;fill:var(--sub)}
+.legend{flex:1 1 180px;list-style:none;margin:0;padding:0}
+.legend li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.legend li:last-child{border:0}
+.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.legend span:last-child{width:3.2em;text-align:right;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
+.legend .zero{color:var(--sub)}
+i{width:12px;height:12px;border-radius:3px;flex:none}
+.pickers{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:22px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:650}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child>*{border-bottom:0}
+thead th{font-size:14px;color:var(--sub);font-weight:500}
+tbody th{white-space:nowrap;font-weight:600}
+td small,.note{color:var(--sub);font-size:14px}
+.note{margin:12px 0 0}
+@media (max-width:600px){
+thead{display:none}
+tbody tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+tbody tr:last-child{border:0}
+tbody th,tbody td{display:block;border:0;padding:2px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>積読ポッドキャストの状況</h1>
+<p class="updated" id="updated">読み込み中</p>
+<div class="grid">
+<section class="card"><h2>取得元の割合</h2><div class="chart" id="sources"></div></section>
+<section class="card"><h2 id="state-title">状態の割合</h2><div class="pickers" id="pickers" role="group" aria-label="取得元を選ぶ"></div><div class="chart" id="states" aria-live="polite"></div></section>
+</div>
+<section class="card wide"><h2 id="theme-title">最近のテーマ</h2>
+<div class="scroll"><table><thead><tr><th>取得元</th><th>1 位</th><th>2 位</th><th>3 位</th></tr></thead><tbody id="themes"></tbody></table></div>
+<p class="note">1 件に 2 つのテーマが付くことがある。どのテーマにも合わないものは数えない。</p></section>
+</main>
+<script>
+const SOURCES = {article: '記事', book: '書籍', x: 'X', memo: 'メモ'};
+const STATES = {queued: '未処理', processing: '処理中', done: '配信済み', error: '失敗', closed: '消化済み'};
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...children) => {
+  const svg = ['svg', 'path', 'text', 'title'].includes(tag);
+  const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+};
+const percent = (n, total) => total ? `${Math.round(n / total * 100)}%` : '0%';
+
+function arc(from, to) {
+  // 1 周ちょうどは円弧で描けないため、わずかに手前で止める
+  const end = Math.min(to, from + 0.99999);
+  const at = (t, r) => [100 + r * Math.sin(2 * Math.PI * t), 100 - r * Math.cos(2 * Math.PI * t)].map(v => v.toFixed(3)).join(' ');
+  const large = end - from > 0.5 ? 1 : 0;
+  return `M${at(from, 96)}A96 96 0 ${large} 1 ${at(end, 96)}L${at(end, 60)}A60 60 0 ${large} 0 ${at(from, 60)}Z`;
+}
+
+function donut(box, items, label, onPick) {
+  const total = items.reduce((sum, i) => sum + i.count, 0);
+  const svg = el('svg', {viewBox: '0 0 200 200', role: onPick ? 'group' : 'img',
+    'aria-label': `${label}: ` + items.map(i => `${i.name} ${i.count} 件`).join('、')});
+  let start = 0;
+  for (const item of items.filter(i => i.count)) {
+    const share = item.count / total;
+    const text = `${item.name}: ${item.count} 件（${percent(item.count, total)}）`;
+    const path = el('path', {d: arc(start, start + share), style: `fill:var(--${item.key})`}, el('title', {}, text));
+    if (onPick) {
+      path.setAttribute('class', 'pick');
+      path.addEventListener('click', () => onPick(item.key));
+    }
+    svg.append(path);
+    start += share;
+  }
+  if (!total) svg.append(el('path', {d: arc(0, 1), style: 'fill:var(--line)'}));
+  svg.append(el('text', {x: 100, y: 106, 'text-anchor': 'middle', class: 'big'}, String(total)),
+    el('text', {x: 100, y: 128, 'text-anchor': 'middle', class: 'unit'}, '件'));
+  const legend = el('ul', {class: 'legend'}, ...items.map(i => el('li', i.count ? {} : {class: 'zero'},
+    el('i', {style: `background:var(--${i.key})`}), el('span', {}, i.name),
+    el('b', {}, String(i.count)), el('span', {}, percent(i.count, total)))));
+  box.replaceChildren(svg, legend);
+}
+
+function show(data, key) {
+  const source = data.sources.find(s => s.key === key);
+  $('state-title').textContent = `${SOURCES[key]}の状態の割合`;
+  for (const b of $('pickers').children) b.setAttribute('aria-pressed', String(b.dataset.key === key));
+  donut($('states'), Object.entries(STATES).map(([k, name]) => ({key: k, name, count: source.states[k]})), `${SOURCES[key]}の状態`);
+}
+
+function render(data) {
+  $('updated').textContent = `${data.updated} 更新（日本時間）`;
+  const pick = key => show(data, key);
+  donut($('sources'), data.sources.map(s => ({key: s.key, name: SOURCES[s.key], count: s.total})), '取得元', pick);
+  $('pickers').append(...data.sources.map(s => {
+    const b = el('button', {type: 'button', 'data-key': s.key}, SOURCES[s.key]);
+    b.addEventListener('click', () => pick(s.key));
+    return b;
+  }));
+  pick(data.sources.reduce((a, b) => b.total > a.total ? b : a).key);
+  $('theme-title').textContent = `直近 ${data.days} 日のテーマ（取得数の上位 3 つ）`;
+  $('themes').append(...data.sources.map(s => el('tr', {},
+    el('th', {scope: 'row'}, SOURCES[s.key], ' ', el('small', {}, `${s.recent} 件`)),
+    ...(s.themes.length
+      ? [0, 1, 2].map(i => s.themes[i] ? el('td', {}, s.themes[i].name, ' ', el('small', {}, `${s.themes[i].count} 件`)) : el('td', {}))
+      : [el('td', {colspan: 3}, el('small', {}, s.recent ? 'テーマを付けている途中' : 'この期間の取得はない'))]))));
+}
+
+fetch('data.json', {cache: 'no-cache'})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(render)
+  .catch(() => { $('updated').textContent = '集計を読み込めませんでした。時間をおいて開き直してください。'; });
+</script>
+</body>
+</html>
