@@ -55,28 +55,34 @@ td small,.note{color:var(--sub);font-size:14px}
 .job h2{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0 0 2px}
 .job h2 small{color:var(--sub);font-size:14px;font-weight:400}
 .job h2 i{background:var(--c)}
-.cal{table-layout:fixed}
-.cal th,.cal td{text-align:center;padding:4px 3px;vertical-align:middle}
-.cal th:first-child{width:56px;color:var(--sub);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
-.cal .today{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.cal thead .today{color:var(--accent);font-weight:650}
-.cal button{width:100%;min-height:40px;padding:2px;font-size:14px;border:0;border-radius:6px;background:color-mix(in srgb,var(--c) 26%,transparent);box-shadow:inset 0 3px var(--c)}
-.cal button:hover{background:color-mix(in srgb,var(--c) 42%,transparent)}
 .job h3{font-size:14px;color:var(--sub);font-weight:500;margin:16px 0 4px}
 .job{word-break:auto-phrase}
 .job p{margin:0}
 .job ul,.job ol{margin:0;padding-left:1.5em}
 .job li{padding:2px 0}
+.job summary{list-style:none;cursor:pointer;position:relative;padding-right:28px}
+.job summary::-webkit-details-marker{display:none}
+.job summary::after{content:"";position:absolute;right:6px;top:10px;width:9px;height:9px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.job[open] summary::after{transform:translateY(5px) rotate(225deg)}
+.job summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.days,.plot{margin-left:44px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;color:var(--sub);font-size:14px;margin-bottom:6px}
+.days .today{color:var(--accent);font-weight:650}
+.plot{position:relative;height:672px;margin-bottom:20px;border:1px solid var(--line);
+background:repeating-linear-gradient(to right,transparent 0 calc(100%/7 - 1px),var(--line) calc(100%/7 - 1px) calc(100%/7)),repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--line) 55%,transparent) 27px 28px)}
+.plot .hour{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);color:var(--sub);font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
+.plot .band{position:absolute;top:0;bottom:0;width:calc(100%/7);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.plot .dot{position:absolute;width:13px;height:13px;min-height:0;padding:0;transform:translate(-50%,-50%);border:0;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--card)}
+.plot .dot.on{z-index:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.pop{position:fixed;margin:0;z-index:10;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.35);font-size:15px;line-height:1.5;pointer-events:none}
+.pop h2{font-size:16px}
+.pop .when{font-size:15px}
+.pop h3{margin-top:10px}
 @media (max-width:600px){
 thead{display:none}
 tbody tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
 tbody tr:last-child{border:0}
 tbody th,tbody td{display:block;border:0;padding:2px 0}
-.cal thead{display:table-header-group}
-.cal tbody tr{display:table-row}
-.cal tbody th,.cal tbody td{display:table-cell;padding:3px 1px;border-bottom:1px solid var(--line)}
-.cal th:first-child{width:42px;font-size:13px}
-.cal button{font-size:13px}
 }
 </style>
 </head>
@@ -99,38 +105,43 @@ tbody th,tbody td{display:block;border:0;padding:2px 0}
 </div>
 <div id="workflow" role="tabpanel" aria-labelledby="tab-workflow" hidden>
 <section class="card"><h2>1 週間の予定</h2>
-<table class="cal"><thead id="cal-head"></thead><tbody id="cal-body"></tbody></table>
-<p class="note">時刻は日本時間の予定で、実際の開始は数時間遅れることがある。<br>予定を選ぶと、その処理の説明に移る。</p></section>
-<!-- 予定の表は data-cron から作る。data-cron・data-limit は、tests で各ワークフローの設定と一致するかを確かめる -->
-<section class="card job" id="job-fetch-contents" data-job="fetch-contents" data-cron="0 13 * * *" data-short="取得" style="--c:var(--article)">
-<h2><i></i><span>本文の取得</span> <small>Fetch Contents（fetch-contents.yml）</small></h2><p class="when">毎日 22:00</p>
-<h3>対象の決め方</h3>
+<div class="days" id="days"></div>
+<div class="plot" id="plot"></div>
+<p class="note">時刻は日本時間の予定で、実際の開始は数時間遅れることがある。<br>点にカーソルを合わせるかタップすると、処理の説明が開く。</p></section>
+<!-- 点は data-cron から作る。data-cron・data-limit は、tests で各ワークフローの設定と一致するかを確かめる -->
+<details class="card job" id="job-fetch-contents" data-job="fetch-contents" data-cron="0 13 * * *" style="--c:var(--article)">
+<summary><h2><i></i><span>本文の取得</span> <small>Fetch Contents（fetch-contents.yml）</small></h2><p class="when">毎日 22:00</p></summary>
+<div class="body"><h3>対象の決め方</h3>
 <ul><li>本文がまだない記事・書籍・X を、すべて対象にする</li><li>取得に失敗したものは、翌日にもう一度試す</li></ul>
 <h3>すること</h3>
 <ul><li>先に、同じリンクの重複を探し、古い方を残して新しい方を閉じる</li><li>記事は本文、書籍は概要・目次・発行日・書評、X は投稿の内容を保存する</li></ul>
-</section>
-<section class="card job" id="job-nightly" data-job="nightly" data-cron="0 18 * * 0-4,6" data-limit="3" data-short="配信" style="--c:var(--book)">
-<h2><i></i><span>夜間の配信</span> <small>Nightly Podcast（nightly.yml）</small></h2><p class="when">日〜金曜 3:00（土曜は休み）</p>
-<h3>対象の決め方</h3>
+</div>
+</details>
+<details class="card job" id="job-nightly" data-job="nightly" data-cron="0 18 * * 0-4,6" data-limit="3" style="--c:var(--book)">
+<summary><h2><i></i><span>夜間の配信</span> <small>Nightly Podcast（nightly.yml）</small></h2><p class="when">日〜金曜 3:00（土曜は休み）</p></summary>
+<div class="body"><h3>対象の決め方</h3>
 <p>未処理の記事・書籍・メモから、次の順に優先して 1 日 3 件を選ぶ。</p>
 <ol><li>前回の途中で止まったもの</li><li>まだ一度も配信していないもの</li><li>その日に選んだものと取得元が違うもの</li><li>その日に選んだものとテーマが違うもの</li><li>保存した日が古いもの</li></ol>
 <h3>すること</h3>
 <ul><li>1 件ごとに 2 人の会話の台本を作り、音声にして届ける</li><li>失敗したものは「失敗」にし、自動ではやり直さない</li></ul>
-</section>
-<section class="card job" id="job-weekly-x" data-job="weekly-x" data-cron="0 19 * * 5" data-short="X" style="--c:var(--x)">
-<h2><i></i><span>X まとめの配信</span> <small>Weekly X Digest（weekly-x.yml）</small></h2><p class="when">毎週土曜 4:00</p>
-<h3>対象の決め方</h3>
+</div>
+</details>
+<details class="card job" id="job-weekly-x" data-job="weekly-x" data-cron="0 19 * * 5" style="--c:var(--x)">
+<summary><h2><i></i><span>X まとめの配信</span> <small>Weekly X Digest（weekly-x.yml）</small></h2><p class="when">毎週土曜 4:00</p></summary>
+<div class="body"><h3>対象の決め方</h3>
 <ul><li>未処理の X を、すべて対象にする</li><li>前回の途中で止まったものも含める</li></ul>
 <h3>すること</h3>
 <ul><li>投稿を最大 3 つの分野に分け、分野ごとに 1 本の音声にして届ける</li></ul>
-</section>
-<section class="card job" id="job-feedback" data-job="feedback" data-cron="30 */6 * * *" data-short="感想" style="--c:var(--memo)">
-<h2><i></i><span>感想の取り込み</span> <small>Import Feedback（feedback.yml）</small></h2><p class="when">毎日 3:30・9:30・15:30・21:30</p>
-<h3>対象の決め方</h3>
+</div>
+</details>
+<details class="card job" id="job-feedback" data-job="feedback" data-cron="30 */6 * * *" style="--c:var(--memo)">
+<summary><h2><i></i><span>感想の取り込み</span> <small>Import Feedback（feedback.yml）</small></h2><p class="when">毎日 3:30・9:30・15:30・21:30</p></summary>
+<div class="body"><h3>対象の決め方</h3>
 <ul><li>前回の取り込みの後に届いた、配信した音声への返信を対象にする</li><li>返信でなくても、先頭に番号を書いた感想は対象にする</li></ul>
 <h3>すること</h3>
 <ul><li>感想を、元の記事や書籍の記録に書き足す</li></ul>
-</section>
+</div>
+</details>
 <section class="card job" id="job-sync-knowledge" data-job="sync-knowledge">
 <h2><span>ナレッジとダッシュボードの更新</span> <small>Sync Knowledge（sync-knowledge.yml）</small></h2><p class="when">本文の取得・夜間の配信・X まとめの配信が終わるたび</p>
 <h3>対象の決め方</h3>
@@ -139,6 +150,7 @@ tbody th,tbody td{display:block;border:0;padding:2px 0}
 <ul><li>テーマ・キーワード・要約を付けて保存し、ダッシュボードの集計を更新する</li><li>合うテーマがなく、同じ候補が 2 件たまったら、新しいテーマを提案する</li></ul>
 </section>
 </div>
+<div class="job pop" id="pop" role="tooltip" hidden></div>
 </main>
 <script>
 const SOURCES = {article: '記事', book: '書籍', x: 'X', memo: 'メモ'};
@@ -223,31 +235,87 @@ function cronValues(field, size) {
   });
 }
 
-function calendar() {
+function schedule() {
   // cron は UTC なので、9 時間進めて日本時間の曜日と時刻にする
-  const slots = {};
+  const plot = $('plot');
+  const pop = $('pop');
+  const today = new Date(Date.now() + 9 * 3600e3).getUTCDay();
+  $('days').append(...WEEK.map(d => el('span', d === today ? {class: 'today', 'aria-current': 'date'} : {}, DAYS[d])));
+  plot.append(el('div', {class: 'band', style: `left:${WEEK.indexOf(today) / 7 * 100}%`}));
+  for (let h = 0; h <= 24; h += 3) plot.append(el('span', {class: 'hour', style: `top:${h / 24 * 100}%`}, `${h}:00`));
+
+  const dots = [];
   for (const job of document.querySelectorAll('[data-cron]')) {
     const [minute, hour, , , day] = job.dataset.cron.split(' ');
     for (const d of cronValues(day, 7)) for (const h of cronValues(hour, 24)) for (const m of cronValues(minute, 60)) {
-      const time = `${String((h + 9) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      ((slots[time] ??= {})[(d + (h + 9 >= 24)) % 7] ??= []).push(job);
+      const column = WEEK.indexOf((d + (h + 9 >= 24)) % 7);
+      const at = (h + 9) % 24 + m / 60;
+      const time = `${(h + 9) % 24}:${String(m).padStart(2, '0')}`;
+      const label = `${DAYS[WEEK[column]]}曜 ${time}`;
+      const dot = el('button', {type: 'button', class: 'dot', 'aria-describedby': 'pop',
+        'aria-label': `${label} ${job.querySelector('h2 span').textContent}`,
+        style: `${job.getAttribute('style')};left:${(column + 0.5) / 7 * 100}%;top:${at / 24 * 100}%`});
+      dots.push({dot, job, label, order: column * 24 + at});
     }
   }
-  const today = new Date(Date.now() + 9 * 3600e3).getUTCDay();
-  const mark = d => d === today ? {class: 'today'} : {};
-  $('cal-head').append(el('tr', {}, el('th', {scope: 'col'}, '時刻'),
-    ...WEEK.map(d => el('th', {scope: 'col', ...mark(d), ...(d === today && {'aria-current': 'date'})}, DAYS[d]))));
-  $('cal-body').append(...Object.keys(slots).sort().map(time => el('tr', {},
-    el('th', {scope: 'row'}, time.replace(/^0/, '')),
-    ...WEEK.map(d => el('td', mark(d), ...(slots[time][d] || []).map(job => {
-      const name = job.querySelector('h2 span').textContent;
-      const b = el('button', {type: 'button', style: job.getAttribute('style'), title: name,
-        'aria-label': `${DAYS[d]}曜 ${time} ${name}`}, job.dataset.short);
-      b.addEventListener('click', () => job.scrollIntoView({behavior: 'smooth'}));
-      return b;
-    }))))));
+  // Tab キーで、曜日と時刻の順に移る
+  plot.append(...dots.sort((a, b) => a.order - b.order).map(p => p.dot));
+
+  let current = null;
+  function open(point) {
+    if (point === current) return;
+    current?.dot.classList.remove('on');
+    current = point;
+    pop.hidden = !point;
+    if (!point) return;
+    point.dot.classList.add('on');
+    pop.setAttribute('style', point.job.getAttribute('style'));
+    pop.replaceChildren(point.job.querySelector('h2').cloneNode(true),
+      el('p', {class: 'when'}, point.label), ...point.job.querySelector('.body').cloneNode(true).childNodes);
+    // 点を隠さないよう、横に空きがあれば横、なければ上下の広い方に置く
+    const spot = point.dot.getBoundingClientRect();
+    const {width, height} = pop.getBoundingClientRect();
+    const gap = 14;
+    const clamp = (v, size, whole) => Math.max(8, Math.min(v, whole - size - 8));
+    const [w, h] = [document.documentElement.clientWidth, innerHeight];
+    let left, top;
+    if (spot.right + gap + width <= w - 8 || spot.left - gap - width >= 8) {
+      left = spot.right + gap + width <= w - 8 ? spot.right + gap : spot.left - gap - width;
+      top = clamp(spot.top - 40, height, h);
+    } else {
+      left = clamp(spot.left - width / 2, width, w);
+      const below = h - spot.bottom >= spot.top;
+      const room = (below ? h - spot.bottom : spot.top) - gap - 8;
+      pop.style.maxHeight = `${room}px`;
+      top = below ? spot.bottom + gap : spot.top - gap - Math.min(height, room);
+    }
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+  // 点が小さいため、近くを指しても最も近い点を選ぶ
+  function nearest(event) {
+    let best = null;
+    let limit = 22;
+    for (const point of dots) {
+      const box = point.dot.getBoundingClientRect();
+      const distance = Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+      if (distance < limit) [best, limit] = [point, distance];
+    }
+    return best;
+  }
+  plot.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') open(nearest(e)); });
+  plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') open(null); });
+  document.addEventListener('click', e => {
+    if (e.detail) open(plot.contains(e.target) ? nearest(e) : null);
+  });
+  for (const point of dots) {
+    point.dot.addEventListener('focus', () => { if (point.dot.matches(':focus-visible')) open(point); });
+    point.dot.addEventListener('blur', () => open(null));
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') open(null); });
+  addEventListener('scroll', () => open(null), {passive: true});
 }
-calendar();
+schedule();
 
 function openTab(name) {
   for (const tab of document.querySelectorAll('[role=tab]')) {
