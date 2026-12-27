@@ -50,9 +50,18 @@ td small,.note{color:var(--sub);font-size:14px}
 .tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--sub)}
 .tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--ink);font-weight:650}
-.job+.job{margin-top:16px}
+.job{margin-top:16px;scroll-margin-top:16px}
 .job .when{font-size:18px;font-weight:650;color:var(--accent);margin:0}
-.job h2{margin:0 0 2px}
+.job h2{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0 0 2px}
+.job h2 small{color:var(--sub);font-size:14px;font-weight:400}
+.job h2 i{background:var(--c)}
+.cal{table-layout:fixed}
+.cal th,.cal td{text-align:center;padding:4px 3px;vertical-align:middle}
+.cal th:first-child{width:56px;color:var(--sub);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.cal .today{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.cal thead .today{color:var(--accent);font-weight:650}
+.cal button{width:100%;min-height:40px;padding:2px;font-size:14px;border:0;border-radius:6px;background:color-mix(in srgb,var(--c) 26%,transparent);box-shadow:inset 0 3px var(--c)}
+.cal button:hover{background:color-mix(in srgb,var(--c) 42%,transparent)}
 .job h3{font-size:14px;color:var(--sub);font-weight:500;margin:16px 0 4px}
 .job{word-break:auto-phrase}
 .job p{margin:0}
@@ -63,6 +72,11 @@ thead{display:none}
 tbody tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
 tbody tr:last-child{border:0}
 tbody th,tbody td{display:block;border:0;padding:2px 0}
+.cal thead{display:table-header-group}
+.cal tbody tr{display:table-row}
+.cal tbody th,.cal tbody td{display:table-cell;padding:3px 1px;border-bottom:1px solid var(--line)}
+.cal th:first-child{width:42px;font-size:13px}
+.cal button{font-size:13px}
 }
 </style>
 </head>
@@ -84,44 +98,46 @@ tbody th,tbody td{display:block;border:0;padding:2px 0}
 <p class="note">1 件に 2 つのテーマが付くことがある。どのテーマにも合わないものは数えない。</p></section>
 </div>
 <div id="workflow" role="tabpanel" aria-labelledby="tab-workflow" hidden>
-<!-- data-cron・data-limit は、tests で各ワークフローの設定と一致するかを確かめる -->
-<section class="card job" data-job="fetch-contents" data-cron="0 13 * * *">
-<h2>本文の取得</h2><p class="when">毎日 22:00</p>
+<section class="card"><h2>1 週間の予定</h2>
+<table class="cal"><thead id="cal-head"></thead><tbody id="cal-body"></tbody></table>
+<p class="note">時刻は日本時間の予定で、実際の開始は数時間遅れることがある。<br>予定を選ぶと、その処理の説明に移る。</p></section>
+<!-- 予定の表は data-cron から作る。data-cron・data-limit は、tests で各ワークフローの設定と一致するかを確かめる -->
+<section class="card job" id="job-fetch-contents" data-job="fetch-contents" data-cron="0 13 * * *" data-short="取得" style="--c:var(--article)">
+<h2><i></i><span>本文の取得</span> <small>Fetch Contents（fetch-contents.yml）</small></h2><p class="when">毎日 22:00</p>
 <h3>対象の決め方</h3>
 <ul><li>本文がまだない記事・書籍・X を、すべて対象にする</li><li>取得に失敗したものは、翌日にもう一度試す</li></ul>
 <h3>すること</h3>
 <ul><li>先に、同じリンクの重複を探し、古い方を残して新しい方を閉じる</li><li>記事は本文、書籍は概要・目次・発行日・書評、X は投稿の内容を保存する</li></ul>
 </section>
-<section class="card job" data-job="sync-knowledge">
-<h2>ナレッジとこのページの更新</h2><p class="when">本文の取得・夜間の配信・X まとめの配信が終わるたび</p>
-<h3>対象の決め方</h3>
-<ul><li>重複を除くすべてを保存し、配信の状態を反映する</li><li>テーマは、本文の取得の後に、まだないものと本文が変わったものに付ける</li><li>リンクがあるのに本文がないものは、本文が入るまでテーマを付けない</li></ul>
-<h3>すること</h3>
-<ul><li>テーマ・キーワード・要約を付けて保存し、このページの集計を更新する</li><li>合うテーマがなく、同じ候補が 2 件たまったら、新しいテーマを提案する</li></ul>
-</section>
-<section class="card job" data-job="nightly" data-cron="0 18 * * 0-4,6" data-limit="3">
-<h2>夜間の配信</h2><p class="when">日〜金曜 3:00（土曜は休み）</p>
+<section class="card job" id="job-nightly" data-job="nightly" data-cron="0 18 * * 0-4,6" data-limit="3" data-short="配信" style="--c:var(--book)">
+<h2><i></i><span>夜間の配信</span> <small>Nightly Podcast（nightly.yml）</small></h2><p class="when">日〜金曜 3:00（土曜は休み）</p>
 <h3>対象の決め方</h3>
 <p>未処理の記事・書籍・メモから、次の順に優先して 1 日 3 件を選ぶ。</p>
 <ol><li>前回の途中で止まったもの</li><li>まだ一度も配信していないもの</li><li>その日に選んだものと取得元が違うもの</li><li>その日に選んだものとテーマが違うもの</li><li>保存した日が古いもの</li></ol>
 <h3>すること</h3>
 <ul><li>1 件ごとに 2 人の会話の台本を作り、音声にして届ける</li><li>失敗したものは「失敗」にし、自動ではやり直さない</li></ul>
 </section>
-<section class="card job" data-job="weekly-x" data-cron="0 19 * * 5">
-<h2>X まとめの配信</h2><p class="when">毎週土曜 4:00</p>
+<section class="card job" id="job-weekly-x" data-job="weekly-x" data-cron="0 19 * * 5" data-short="X" style="--c:var(--x)">
+<h2><i></i><span>X まとめの配信</span> <small>Weekly X Digest（weekly-x.yml）</small></h2><p class="when">毎週土曜 4:00</p>
 <h3>対象の決め方</h3>
 <ul><li>未処理の X を、すべて対象にする</li><li>前回の途中で止まったものも含める</li></ul>
 <h3>すること</h3>
 <ul><li>投稿を最大 3 つの分野に分け、分野ごとに 1 本の音声にして届ける</li></ul>
 </section>
-<section class="card job" data-job="feedback" data-cron="30 */6 * * *">
-<h2>感想の取り込み</h2><p class="when">毎日 3:30・9:30・15:30・21:30</p>
+<section class="card job" id="job-feedback" data-job="feedback" data-cron="30 */6 * * *" data-short="感想" style="--c:var(--memo)">
+<h2><i></i><span>感想の取り込み</span> <small>Import Feedback（feedback.yml）</small></h2><p class="when">毎日 3:30・9:30・15:30・21:30</p>
 <h3>対象の決め方</h3>
 <ul><li>前回の取り込みの後に届いた、配信した音声への返信を対象にする</li><li>返信でなくても、先頭に番号を書いた感想は対象にする</li></ul>
 <h3>すること</h3>
 <ul><li>感想を、元の記事や書籍の記録に書き足す</li></ul>
 </section>
-<p class="note">時刻は日本時間の予定で、実際の開始は数時間遅れることがある。</p>
+<section class="card job" id="job-sync-knowledge" data-job="sync-knowledge">
+<h2><span>ナレッジとダッシュボードの更新</span> <small>Sync Knowledge（sync-knowledge.yml）</small></h2><p class="when">本文の取得・夜間の配信・X まとめの配信が終わるたび</p>
+<h3>対象の決め方</h3>
+<ul><li>重複を除くすべてを保存し、配信の状態を反映する</li><li>テーマは、本文の取得の後に、まだないものと本文が変わったものに付ける</li><li>リンクがあるのに本文がないものは、本文が入るまでテーマを付けない</li></ul>
+<h3>すること</h3>
+<ul><li>テーマ・キーワード・要約を付けて保存し、ダッシュボードの集計を更新する</li><li>合うテーマがなく、同じ候補が 2 件たまったら、新しいテーマを提案する</li></ul>
+</section>
 </div>
 </main>
 <script>
@@ -194,6 +210,44 @@ function render(data) {
       ? [0, 1, 2].map(i => s.themes[i] ? el('td', {}, s.themes[i].name, ' ', el('small', {}, `${s.themes[i].count} 件`)) : el('td', {}))
       : [el('td', {colspan: 3}, el('small', {}, s.recent ? 'テーマを付けている途中' : 'この期間の取得はない'))]))));
 }
+
+const DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
+function cronValues(field, size) {
+  return field.split(',').flatMap(part => {
+    const [range, step] = part.split('/');
+    const [from, to] = range === '*' ? [0, size - 1] : range.split('-').map(Number);
+    const all = Array.from({length: (to ?? from) - from + 1}, (_, i) => from + i);
+    return all.filter(v => (v - from) % (step || 1) === 0);
+  });
+}
+
+function calendar() {
+  // cron は UTC なので、9 時間進めて日本時間の曜日と時刻にする
+  const slots = {};
+  for (const job of document.querySelectorAll('[data-cron]')) {
+    const [minute, hour, , , day] = job.dataset.cron.split(' ');
+    for (const d of cronValues(day, 7)) for (const h of cronValues(hour, 24)) for (const m of cronValues(minute, 60)) {
+      const time = `${String((h + 9) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      ((slots[time] ??= {})[(d + (h + 9 >= 24)) % 7] ??= []).push(job);
+    }
+  }
+  const today = new Date(Date.now() + 9 * 3600e3).getUTCDay();
+  const mark = d => d === today ? {class: 'today'} : {};
+  $('cal-head').append(el('tr', {}, el('th', {scope: 'col'}, '時刻'),
+    ...WEEK.map(d => el('th', {scope: 'col', ...mark(d), ...(d === today && {'aria-current': 'date'})}, DAYS[d]))));
+  $('cal-body').append(...Object.keys(slots).sort().map(time => el('tr', {},
+    el('th', {scope: 'row'}, time.replace(/^0/, '')),
+    ...WEEK.map(d => el('td', mark(d), ...(slots[time][d] || []).map(job => {
+      const name = job.querySelector('h2 span').textContent;
+      const b = el('button', {type: 'button', style: job.getAttribute('style'), title: name,
+        'aria-label': `${DAYS[d]}曜 ${time} ${name}`}, job.dataset.short);
+      b.addEventListener('click', () => job.scrollIntoView({behavior: 'smooth'}));
+      return b;
+    }))))));
+}
+calendar();
 
 function openTab(name) {
   for (const tab of document.querySelectorAll('[role=tab]')) {
