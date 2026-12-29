@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-30 05:34",
+ "updated": "2026-12-30 08:12",
  "days": 30,
  "sources": [
   {
    "key": "article",
    "total": 22,
    "states": {
-    "queued": 18,
+    "queued": 15,
     "processing": 0,
-    "done": 4,
+    "done": 7,
     "error": 0,
     "closed": 0
    },
